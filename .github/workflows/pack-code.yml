@@ -1,0 +1,49 @@
+name: Pack Repo Context
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'REPO_CONTEXT.md'
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Generate REPO_CONTEXT.md
+        run: |
+          echo "# huahua 项目最新代码快照" > REPO_CONTEXT.md
+          echo "更新时间: \$(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> REPO_CONTEXT.md
+          echo "" >> REPO_CONTEXT.md
+          echo "## 1. 目录结构" >> REPO_CONTEXT.md
+          echo '```text' >> REPO_CONTEXT.md
+          find . -maxdepth 4 -not -path '*/.*' -not -path './target*' | sort >> REPO_CONTEXT.md
+          echo '```' >> REPO_CONTEXT.md
+          echo "" >> REPO_CONTEXT.md
+          echo "## 2. 核心文件内容" >> REPO_CONTEXT.md
+          
+          # 自动收集 pom.xml, .java, .sql, .yml, .yaml 文件
+          find . -type f \( -name "pom.xml" -o -name "*.java" -o -name "*.sql" -o -name "*.yml" -o -name "*.yaml" \) \
+            -not -path '*/.*' -not -path '*/target/*' | sort | while read -r file; do
+            echo "### File: $file" >> REPO_CONTEXT.md
+            ext="${file##*.}"
+            echo "\`\`\`$ext" >> REPO_CONTEXT.md
+            cat "$file" >> REPO_CONTEXT.md
+            echo "" >> REPO_CONTEXT.md
+            echo "\`\`\`" >> REPO_CONTEXT.md
+            echo "" >> REPO_CONTEXT.md
+          done
+
+      - name: Commit and push snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add REPO_CONTEXT.md
+          git diff --staged --quiet || git commit -m "docs: 自动更新全量代码快照"
+          git push

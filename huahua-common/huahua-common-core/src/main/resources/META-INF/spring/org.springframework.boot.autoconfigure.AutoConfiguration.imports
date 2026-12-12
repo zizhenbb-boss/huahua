@@ -1,0 +1,2 @@
+com.huahua.common.core.config.HuahuaCoreAutoConfiguration
+com.huahua.common.core.config.WebMvcExceptionAutoConfiguration

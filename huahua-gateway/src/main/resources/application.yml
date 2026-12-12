@@ -1,0 +1,62 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: huahua-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  config:
+    import: optional:nacos:huahua-gateway.yaml
+  cloud:
+    nacos:
+      username: ${NACOS_USERNAME:nacos}
+      password: ${NACOS_PASSWORD:nacos}
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        fail-fast: false
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        file-extension: yaml
+        timeout: 3000
+        import-check:
+          enabled: false
+    sentinel:
+      eager: true
+      filter:
+        enabled: false
+      transport:
+        dashboard: ${SENTINEL_DASHBOARD:127.0.0.1:8858}
+        port: ${SENTINEL_PORT:8719}
+    gateway:
+      httpclient:
+        connect-timeout: 1000
+        response-timeout: 5s
+      routes:
+        - id: huahua-auth
+          uri: lb://huahua-auth
+          predicates:
+            - Path=/auth/**
+        - id: huahua-product
+          uri: lb://huahua-product
+          predicates:
+            - Path=/product/**
+        - id: huahua-order
+          uri: lb://huahua-order
+          predicates:
+            - Path=/order/**
+        - id: huahua-marketing
+          uri: lb://huahua-marketing
+          predicates:
+            - Path=/marketing/**
+
+huahua:
+  jwt:
+    secret: ${JWT_SECRET:huahua-demo-jwt-secret-key-32b!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

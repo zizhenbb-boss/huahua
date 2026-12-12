@@ -1,0 +1,42 @@
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  application:
+    name: huahua-auth
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  config:
+    import: optional:nacos:huahua-auth.yaml
+  cloud:
+    nacos:
+      username: ${NACOS_USERNAME:nacos}
+      password: ${NACOS_PASSWORD:nacos}
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        fail-fast: false
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        file-extension: yaml
+        timeout: 3000
+        import-check:
+          enabled: false
+
+huahua:
+  jwt:
+    secret: ${JWT_SECRET:huahua-demo-jwt-secret-key-32b!}
+    ttl: 2h
+    stress-ttl: 24h
+  auth:
+    stress-enabled: true
+    demo-password: "123456"
+  snowflake:
+    worker-id: ${WORKER_ID:1}
+    datacenter-id: 4
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

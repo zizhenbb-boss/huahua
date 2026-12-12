@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.huahua</groupId>
+        <artifactId>huahua</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>huahua-common</artifactId>
+    <packaging>pom</packaging>
+    <name>huahua-common</name>
+    <description>公共基础模块，不单独部署，打成 Jar 供业务引用</description>
+
+    <modules>
+        <module>huahua-common-core</module>
+        <module>huahua-common-redis</module>
+        <module>huahua-common-mq</module>
+    </modules>
+</project>

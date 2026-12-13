@@ -5,6 +5,8 @@
 ```text
 .
 ./REPO_CONTEXT.md
+./broker.conf
+./docker-compose-local.yml
 ./huahua-api
 ./huahua-api/pom.xml
 ./huahua-api/src
@@ -60,6 +62,64 @@
 ```
 
 ## 2. 核心文件内容
+### File: ./docker-compose-local.yml
+```yml
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: huahua-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: huahua-redis
+    ports:
+      - "6379:6379"
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2-slim
+    container_name: huahua-nacos
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+
+  rmqnamesrv:
+    image: apache/rocketmq:5.1.4
+    container_name: huahua-rmqnamesrv
+    ports:
+      - "9876:9876"
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m"
+    command: sh mqnamesrv
+
+  rmqbroker:
+    image: apache/rocketmq:5.1.4
+    container_name: huahua-rmqbroker
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+    depends_on:
+      - rmqnamesrv
+    volumes:
+      - ./broker.conf:/home/rocketmq/rocketmq-5.1.4/conf/broker.conf
+    environment:
+      NAMESRV_ADDR: rmqnamesrv:9876
+      JAVA_OPT_EXT: "-Xms512m -Xmx512m"
+    command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.1.4/conf/broker.conf
+
+```
+
 ### File: ./huahua-api/pom.xml
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -525,7 +585,7 @@ spring:
 
 huahua:
   jwt:
-    secret: ${JWT_SECRET:huahua-demo-jwt-secret-key-32b!}
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
     ttl: 2h
     stress-ttl: 24h
   auth:
@@ -1940,7 +2000,7 @@ spring:
 
 huahua:
   jwt:
-    secret: ${JWT_SECRET:huahua-demo-jwt-secret-key-32b!}
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
 
 management:
   endpoints:
@@ -2388,6 +2448,8 @@ huahua:
     # none | delay | error。运行中也可以调用 /marketing/fault 切换
     fault-mode: none
     fault-delay-ms: 3000
+  jwt:
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
 
 management:
   endpoints:
@@ -3285,7 +3347,7 @@ huahua:
     # RocketMQ 延迟级别：4 约 30 秒，16 约 30 分钟
     close-delay-level: 4
   jwt:
-    secret: ${JWT_SECRET:huahua-demo-jwt-secret-key-32b!}
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
 
 management:
   endpoints:
@@ -3833,6 +3895,8 @@ huahua:
   snowflake:
     worker-id: ${WORKER_ID:1}
     datacenter-id: 1
+  jwt:
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
 
 management:
   endpoints:
@@ -3881,6 +3945,8 @@ management:
 
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <rocketmq-spring.version>2.3.1</rocketmq-spring.version>
+        <!-- 2.3.1 调用了 setNamespaceV2，必须配 5.3.0。SCA BOM 默认锁在 5.1.4，这里显式覆盖。 -->
+        <rocketmq.version>5.3.0</rocketmq.version>
         <jjwt.version>0.12.6</jjwt.version>
         <lombok.version>1.18.34</lombok.version>
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
@@ -3940,6 +4006,31 @@ management:
                 <groupId>org.apache.rocketmq</groupId>
                 <artifactId>rocketmq-spring-boot-starter</artifactId>
                 <version>${rocketmq-spring.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-client</artifactId>
+                <version>${rocketmq.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-acl</artifactId>
+                <version>${rocketmq.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-remoting</artifactId>
+                <version>${rocketmq.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-common</artifactId>
+                <version>${rocketmq.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-srvutil</artifactId>
+                <version>${rocketmq.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.jsonwebtoken</groupId>

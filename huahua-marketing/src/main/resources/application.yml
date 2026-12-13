@@ -49,6 +49,8 @@ huahua:
     # none | delay | error。运行中也可以调用 /marketing/fault 切换
     fault-mode: none
     fault-delay-ms: 3000
+  jwt:
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
 
 management:
   endpoints:

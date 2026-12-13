@@ -25,7 +25,7 @@ spring:
 
 huahua:
   jwt:
-    secret: ${JWT_SECRET:huahua-demo-jwt-secret-key-32b!}
+    secret: ${JWT_SECRET:huahuadxcxcccxdwdwqdwqdwqdqwdsadsadsafscscvdsvcdscdscs}
     ttl: 2h
     stress-ttl: 24h
   auth:

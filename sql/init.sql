@@ -1,4 +1,5 @@
 -- 商品、订单、优惠券共用库。认证中心不落库，压测用户由令牌接口直接签发。
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS huahua DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE huahua;
 

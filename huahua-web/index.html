@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>花花 · 秒杀控制台</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">花</span>
+      <div>
+        <strong>花花</strong>
+        <span>秒杀控制台</span>
+      </div>
+    </div>
+    <label class="gateway">
+      <span>网关</span>
+      <input id="baseUrl" type="text" spellcheck="false" placeholder="留空，走本地代理到 127.0.0.1:8080" />
+    </label>
+    <div class="health" id="health">网关检测中</div>
+    <div class="session" id="session">未登录</div>
+  </header>
+
+  <div class="shell">
+    <nav class="nav" aria-label="功能">
+      <button type="button" class="nav-btn active" data-tab="account">登录</button>
+      <button type="button" class="nav-btn" data-tab="product">商品</button>
+      <button type="button" class="nav-btn" data-tab="order">订单</button>
+      <button type="button" class="nav-btn" data-tab="marketing">营销</button>
+    </nav>
+
+    <main>
+      <section class="view active" id="view-account">
+        <header class="view-head">
+          <h1>登录</h1>
+          <p>演示账号 admin / 123456，或 u 加数字，密码同为 123456。</p>
+        </header>
+        <form id="loginForm" class="card form-grid">
+          <label>用户名<input id="username" name="username" value="admin" autocomplete="username" required /></label>
+          <label>密码<input id="password" name="password" type="password" value="123456" autocomplete="current-password" required /></label>
+          <div class="actions">
+            <button type="submit" class="primary">登录</button>
+            <button type="button" id="meBtn" class="ghost">当前用户</button>
+            <button type="button" id="logoutBtn" class="ghost">退出</button>
+          </div>
+        </form>
+        <form id="batchForm" class="card form-grid">
+          <label>压测令牌数量<input id="batchCount" type="number" min="1" max="10000" value="5" /></label>
+          <div class="actions">
+            <button type="submit" class="ghost">签发批量令牌</button>
+          </div>
+        </form>
+        <div id="accountResult" class="result"></div>
+      </section>
+
+      <section class="view" id="view-product" hidden>
+        <header class="view-head">
+          <h1>商品与库存</h1>
+          <p>价格以元显示，接口里是分。点一行会带到下单和试算。</p>
+        </header>
+        <div class="toolbar">
+          <button type="button" id="productRefresh" class="primary">刷新商品</button>
+          <button type="button" id="stockViewBtn" class="ghost">查看库存</button>
+          <button type="button" id="stockPreloadBtn" class="ghost">预热库存</button>
+        </div>
+        <div class="table-wrap card">
+          <table>
+            <thead>
+              <tr><th>商品</th><th>价格</th><th>库存</th><th>状态</th></tr>
+            </thead>
+            <tbody id="productBody"></tbody>
+          </table>
+          <p id="productEmpty" class="empty">还没有商品数据。</p>
+        </div>
+        <div class="split">
+          <form id="createProductForm" class="card form-grid">
+            <h2>新建商品</h2>
+            <label>名称<input id="productName" required maxlength="128" placeholder="例如 花花限定花束" /></label>
+            <label>价格（元）<input id="productPrice" type="number" min="0" step="0.01" value="99" required /></label>
+            <label>库存<input id="productStock" type="number" min="0" step="1" value="100" required /></label>
+            <div class="actions"><button type="submit" class="primary">创建</button></div>
+          </form>
+          <form id="stockForm" class="card form-grid">
+            <h2>库存调试</h2>
+            <label>商品 ID<input id="stockSkuId" type="number" value="1001" required /></label>
+            <label>数量<input id="stockQty" type="number" min="1" value="1" required /></label>
+            <label>订单号<input id="stockOrderNo" placeholder="扣减、回补时可选" /></label>
+            <div class="actions">
+              <button type="button" id="deductBtn" class="ghost">扣减</button>
+              <button type="button" id="restoreBtn" class="ghost">回补</button>
+            </div>
+          </form>
+        </div>
+        <div id="productResult" class="result"></div>
+      </section>
+
+      <section class="view" id="view-order" hidden>
+        <header class="view-head">
+          <h1>订单</h1>
+          <p>下单只投递消息并返回排队中，随后用幂等键查询真正的订单。</p>
+        </header>
+        <form id="orderForm" class="card form-grid">
+          <label>商品 ID<input id="orderSkuId" type="number" value="1001" required /></label>
+          <label>数量<input id="orderQty" type="number" min="1" max="99" value="1" required /></label>
+          <label>幂等键<input id="idempotencyKey" required maxlength="64" /></label>
+          <div class="actions">
+            <button type="button" id="newKeyBtn" class="ghost">换一把幂等键</button>
+            <button type="submit" class="primary">下单</button>
+            <button type="button" id="pollBtn" class="ghost">查询结果</button>
+          </div>
+        </form>
+        <div class="toolbar">
+          <button type="button" id="myOrdersBtn" class="primary">我的订单</button>
+          <label class="inline">订单号<input id="orderNoInput" placeholder="查询或支付" /></label>
+          <button type="button" id="orderDetailBtn" class="ghost">详情</button>
+          <button type="button" id="payBtn" class="ghost">支付</button>
+        </div>
+        <div class="table-wrap card">
+          <table>
+            <thead>
+              <tr><th>订单号</th><th>商品</th><th>数量</th><th>应付</th><th>优惠</th><th>状态</th><th>时间</th></tr>
+            </thead>
+            <tbody id="orderBody"></tbody>
+          </table>
+          <p id="orderEmpty" class="empty">还没有订单。</p>
+        </div>
+        <div id="orderResult" class="result"></div>
+      </section>
+
+      <section class="view" id="view-marketing" hidden>
+        <header class="view-head">
+          <h1>营销</h1>
+          <p>可用券按当前登录用户查询。故障模式用来做熔断和降级试验。</p>
+        </header>
+        <div class="toolbar">
+          <button type="button" id="couponBtn" class="primary">可用优惠券</button>
+        </div>
+        <div class="table-wrap card">
+          <table>
+            <thead>
+              <tr><th>名称</th><th>门槛</th><th>减免</th><th>状态</th><th>归属</th></tr>
+            </thead>
+            <tbody id="couponBody"></tbody>
+          </table>
+          <p id="couponEmpty" class="empty">还没有优惠券。</p>
+        </div>
+        <div class="split">
+          <form id="previewForm" class="card form-grid">
+            <h2>优惠试算</h2>
+            <label>用户 ID<input id="previewUserId" type="number" value="1" required /></label>
+            <label>商品 ID<input id="previewSkuId" type="number" value="1001" required /></label>
+            <label>金额（元）<input id="previewAmount" type="number" min="0" step="0.01" value="99" required /></label>
+            <div class="actions"><button type="submit" class="primary">试算</button></div>
+          </form>
+          <form id="faultForm" class="card form-grid">
+            <h2>故障注入</h2>
+            <label>模式
+              <select id="faultMode">
+                <option value="NONE">NONE 正常</option>
+                <option value="DELAY">DELAY 延迟</option>
+                <option value="ERROR">ERROR 报错</option>
+              </select>
+            </label>
+            <label>延迟（毫秒）<input id="faultDelay" type="number" min="0" value="3000" /></label>
+            <div class="actions">
+              <button type="button" id="faultLoadBtn" class="ghost">读取</button>
+              <button type="submit" class="primary">保存</button>
+            </div>
+          </form>
+        </div>
+        <div id="marketingResult" class="result"></div>
+      </section>
+    </main>
+  </div>
+
+  <aside class="trace" id="trace" aria-live="polite">
+    <div class="trace-head">
+      <strong>最近一次接口</strong>
+      <span id="traceMeta">尚未调用</span>
+    </div>
+    <pre id="traceBody">登录后即可查看商品、订单和优惠券。</pre>
+  </aside>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

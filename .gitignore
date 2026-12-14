@@ -10,3 +10,5 @@ out/
 .DS_Store
 *.log
 .flattened-pom.xml
+node_modules/
+dist/

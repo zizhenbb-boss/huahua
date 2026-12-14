@@ -4,59 +4,78 @@
 ## 1. 目录结构
 ```text
 .
+./Dockerfile
 ./README.md
 ./REPO_CONTEXT.md
 ./broker.conf
 ./docker-compose-local.yml
+./docker-compose-prod.yml
 ./huahua-api
 ./huahua-api/pom.xml
 ./huahua-api/src
 ./huahua-api/src/main
 ./huahua-api/src/main/java
+./huahua-api/src/main/java/com
 ./huahua-auth
 ./huahua-auth/pom.xml
 ./huahua-auth/src
 ./huahua-auth/src/main
 ./huahua-auth/src/main/java
+./huahua-auth/src/main/java/com
 ./huahua-auth/src/main/resources
+./huahua-auth/src/main/resources/application.yml
 ./huahua-common
 ./huahua-common/huahua-common-core
 ./huahua-common/huahua-common-core/pom.xml
 ./huahua-common/huahua-common-core/src
 ./huahua-common/huahua-common-core/src/main
+./huahua-common/huahua-common-core/src/main/java
+./huahua-common/huahua-common-core/src/main/resources
 ./huahua-common/huahua-common-mq
 ./huahua-common/huahua-common-mq/pom.xml
 ./huahua-common/huahua-common-mq/src
 ./huahua-common/huahua-common-mq/src/main
+./huahua-common/huahua-common-mq/src/main/java
+./huahua-common/huahua-common-mq/src/main/resources
 ./huahua-common/huahua-common-redis
 ./huahua-common/huahua-common-redis/pom.xml
 ./huahua-common/huahua-common-redis/src
 ./huahua-common/huahua-common-redis/src/main
+./huahua-common/huahua-common-redis/src/main/java
+./huahua-common/huahua-common-redis/src/main/resources
 ./huahua-common/pom.xml
 ./huahua-gateway
 ./huahua-gateway/pom.xml
 ./huahua-gateway/src
 ./huahua-gateway/src/main
 ./huahua-gateway/src/main/java
+./huahua-gateway/src/main/java/com
 ./huahua-gateway/src/main/resources
+./huahua-gateway/src/main/resources/application.yml
 ./huahua-marketing
 ./huahua-marketing/pom.xml
 ./huahua-marketing/src
 ./huahua-marketing/src/main
 ./huahua-marketing/src/main/java
+./huahua-marketing/src/main/java/com
 ./huahua-marketing/src/main/resources
+./huahua-marketing/src/main/resources/application.yml
 ./huahua-order
 ./huahua-order/pom.xml
 ./huahua-order/src
 ./huahua-order/src/main
 ./huahua-order/src/main/java
+./huahua-order/src/main/java/com
 ./huahua-order/src/main/resources
+./huahua-order/src/main/resources/application.yml
 ./huahua-product
 ./huahua-product/pom.xml
 ./huahua-product/src
 ./huahua-product/src/main
 ./huahua-product/src/main/java
+./huahua-product/src/main/java/com
 ./huahua-product/src/main/resources
+./huahua-product/src/main/resources/application.yml
 ./huahua-web
 ./huahua-web/index.html
 ./huahua-web/package-lock.json
@@ -65,12 +84,27 @@
 ./huahua-web/src/main.js
 ./huahua-web/src/style.css
 ./huahua-web/vite.config.js
+./install.sh
 ./pom.xml
 ./sql
 ./sql/init.sql
 ```
 
 ## 2. 核心文件内容
+### File: ./broker.conf
+```conf
+brokerClusterName = DefaultCluster
+brokerName = broker-a
+brokerId = 0
+deleteWhen = 04
+fileReservedTime = 48
+brokerRole = ASYNC_MASTER
+flushDiskType = ASYNC_FLUSH
+brokerIP1 = 127.0.0.1
+autoCreateTopicEnable = true
+
+```
+
 ### File: ./docker-compose-local.yml
 ```yml
 services:
@@ -126,6 +160,219 @@ services:
       NAMESRV_ADDR: rmqnamesrv:9876
       JAVA_OPT_EXT: "-Xms512m -Xmx512m"
     command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.1.4/conf/broker.conf
+
+```
+
+### File: ./docker-compose-prod.yml
+```yml
+services:
+  # ================= 1. 基础中间件 =================
+  mysql:
+    image: mysql:8.0
+    container_name: huahua-mysql
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci --innodb_buffer_pool_size=2G --max_connections=1000
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: huahua-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 1536mb --maxmemory-policy allkeys-lru
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    container_name: huahua-nacos
+    restart: always
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+      JVM_XMS: 1g
+      JVM_XMX: 1g
+    deploy:
+      resources:
+        limits:
+          memory: 1.5G
+
+  sentinel:
+    image: bladex/sentinel-dashboard:1.8.6
+    container_name: huahua-sentinel
+    restart: always
+    ports:
+      - "8858:8858"
+    environment:
+      JAVA_OPTS: "-Dserver.port=8858 -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard -Xms256m -Xmx512m"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  rmqnamesrv:
+    image: apache/rocketmq:5.1.4
+    container_name: huahua-rmqnamesrv
+    restart: always
+    ports:
+      - "9876:9876"
+    environment:
+      JAVA_OPT_EXT: "-Xms512m -Xmx512m"
+    command: sh mqnamesrv
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  rmqbroker:
+    image: apache/rocketmq:5.1.4
+    container_name: huahua-rmqbroker
+    restart: always
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+    depends_on:
+      - rmqnamesrv
+    volumes:
+      - ./broker.conf:/home/rocketmq/rocketmq-5.1.4/conf/broker.conf
+    environment:
+      NAMESRV_ADDR: rmqnamesrv:9876
+      JAVA_OPT_EXT: "-Xms1g -Xmx1g"
+    command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.1.4/conf/broker.conf
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # ================= 2. 业务微服务集群 =================
+  huahua-gateway:
+    image: huahua-gateway:1.0
+    container_name: huahua-gateway
+    network_mode: host  # 网关直接用 host 网络，消除 Docker 虚拟网桥在高并发下的丢包损耗
+    environment:
+      NACOS_ADDR: 127.0.0.1:8848
+      SENTINEL_DASHBOARD: 127.0.0.1:8858
+      JAVA_OPTS: "-Xms1g -Xmx1g"
+    depends_on:
+      - nacos
+
+  huahua-auth:
+    image: huahua-auth:1.0
+    container_name: huahua-auth
+    network_mode: host
+    environment:
+      NACOS_ADDR: 127.0.0.1:8848
+      JAVA_OPTS: "-Xms512m -Xmx512m"
+    depends_on:
+      - nacos
+
+  huahua-product-1:
+    image: huahua-product:1.0
+    container_name: huahua-product-1
+    network_mode: host
+    environment:
+      SERVER_PORT: 8082
+      WORKER_ID: 1
+      SENTINEL_PORT: 8721
+      MYSQL_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
+      NACOS_ADDR: 127.0.0.1:8848
+      SENTINEL_DASHBOARD: 127.0.0.1:8858
+      JAVA_OPTS: "-Xms1g -Xmx1g"
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+
+  huahua-product-2:
+    image: huahua-product:1.0
+    container_name: huahua-product-2
+    network_mode: host
+    environment:
+      SERVER_PORT: 8182
+      WORKER_ID: 2
+      SENTINEL_PORT: 8722
+      MYSQL_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
+      NACOS_ADDR: 127.0.0.1:8848
+      SENTINEL_DASHBOARD: 127.0.0.1:8858
+      JAVA_OPTS: "-Xms1g -Xmx1g"
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+
+  huahua-order-1:
+    image: huahua-order:1.0
+    container_name: huahua-order-1
+    network_mode: host
+    environment:
+      SERVER_PORT: 8083
+      WORKER_ID: 1
+      SENTINEL_PORT: 8723
+      MYSQL_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
+      NACOS_ADDR: 127.0.0.1:8848
+      ROCKETMQ_NAMESRV: 127.0.0.1:9876
+      SENTINEL_DASHBOARD: 127.0.0.1:8858
+      JAVA_OPTS: "-Xms1g -Xmx1g"
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+      - rmqbroker
+
+  huahua-order-2:
+    image: huahua-order:1.0
+    container_name: huahua-order-2
+    network_mode: host
+    environment:
+      SERVER_PORT: 8183
+      WORKER_ID: 2
+      SENTINEL_PORT: 8724
+      MYSQL_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
+      NACOS_ADDR: 127.0.0.1:8848
+      ROCKETMQ_NAMESRV: 127.0.0.1:9876
+      SENTINEL_DASHBOARD: 127.0.0.1:8858
+      JAVA_OPTS: "-Xms1g -Xmx1g"
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+      - rmqbroker
+
+  huahua-marketing:
+    image: huahua-marketing:1.0
+    container_name: huahua-marketing
+    network_mode: host
+    environment:
+      MYSQL_HOST: 127.0.0.1
+      NACOS_ADDR: 127.0.0.1:8848
+      SENTINEL_DASHBOARD: 127.0.0.1:8858
+      JAVA_OPTS: "-Xms512m -Xmx512m"
+    depends_on:
+      - mysql
+      - nacos
+
+volumes:
+  mysql_data:
 
 ```
 
@@ -1689,6 +1936,46 @@ public class LuaScriptLoader {
         return stringRedisTemplate.execute(script, keys, (Object[]) args);
     }
 }
+
+```
+
+### File: ./huahua-common/huahua-common-redis/src/main/resources/lua/stock_deduct.lua
+```lua
+-- KEYS[1] 库存键
+-- ARGV[1] 扣减数量
+-- 返回值：剩余库存；-1 库存不足；-2 未预热
+local stock = redis.call('get', KEYS[1])
+if not stock then
+    return -2
+end
+local current = tonumber(stock)
+local quantity = tonumber(ARGV[1])
+if current < quantity then
+    return -1
+end
+return redis.call('decrby', KEYS[1], quantity)
+
+```
+
+### File: ./huahua-common/huahua-common-redis/src/main/resources/lua/stock_restore.lua
+```lua
+-- KEYS[1] 库存键
+-- ARGV[1] 归还数量
+-- 返回值：剩余库存；-2 未预热
+if redis.call('exists', KEYS[1]) == 0 then
+    return -2
+end
+return redis.call('incrby', KEYS[1], tonumber(ARGV[1]))
+
+```
+
+### File: ./huahua-common/huahua-common-redis/src/main/resources/lua/unlock.lua
+```lua
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('del', KEYS[1])
+else
+    return 0
+end
 
 ```
 

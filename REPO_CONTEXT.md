@@ -56,6 +56,14 @@
 ./huahua-product/src/main
 ./huahua-product/src/main/java
 ./huahua-product/src/main/resources
+./huahua-web
+./huahua-web/index.html
+./huahua-web/package-lock.json
+./huahua-web/package.json
+./huahua-web/src
+./huahua-web/src/main.js
+./huahua-web/src/style.css
+./huahua-web/vite.config.js
 ./pom.xml
 ./sql
 ./sql/init.sql
@@ -1872,6 +1880,7 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -1893,7 +1902,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (isWhite(path)) {
+        if (exchange.getRequest().getMethod() == HttpMethod.OPTIONS || isWhite(path)) {
             return chain.filter(exchange);
         }
         String authorization = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
@@ -1977,6 +1986,18 @@ spring:
         dashboard: ${SENTINEL_DASHBOARD:127.0.0.1:8858}
         port: ${SENTINEL_PORT:8719}
     gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - OPTIONS
+            allowedHeaders: "*"
+            maxAge: 3600
       httpclient:
         connect-timeout: 1000
         response-timeout: 5s
@@ -4098,6 +4119,7 @@ management:
 ### File: ./sql/init.sql
 ```sql
 -- 商品、订单、优惠券共用库。认证中心不落库，压测用户由令牌接口直接签发。
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS huahua DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE huahua;
 

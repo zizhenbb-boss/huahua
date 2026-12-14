@@ -1,4 +1,4 @@
-FROM eclipse-temurin:17-jre-alpine
+FROM docker.1ms.run/library/eclipse-temurin:17-jre-alpine
 ARG MODULE_NAME
 WORKDIR /app
 COPY ${MODULE_NAME}/target/*.jar app.jar

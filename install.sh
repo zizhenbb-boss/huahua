@@ -1,7 +1,3 @@
-# 1. 在 Ubuntu Server 上拉取最新代码
-git clone https://github.com/zizhenbb-boss/huahua.git
-cd huahua
-
 # 2. 用 Maven 镜像直接编译打包（Ubuntu 上连 JDK/Maven 都不用装）
 docker run --rm -v "$PWD":/usr/src/mymaven -v ~/.m2:/root/.m2 -w /usr/src/mymaven maven:3.9-eclipse-temurin-17 mvn clean package -DskipTests
 

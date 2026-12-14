@@ -4,6 +4,7 @@
 ## 1. 目录结构
 ```text
 .
+./README.md
 ./REPO_CONTEXT.md
 ./broker.conf
 ./docker-compose-local.yml
